@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+
+  <title>Akashi AI — Asistente personal multi-provider</title>
+  <meta name="description" content="Asistente personal de IA, privado y gratuito, con soporte multi-provider (Groq, OpenRouter, Ollama), memoria persistente, streaming en tiempo real y subida de archivos.">
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Akashi AI">
+  <meta property="og:description" content="Asistente personal de IA multi-provider: Groq, OpenRouter y Ollama, con memoria, streaming y archivos. Privado y gratuito.">
+  <meta name="twitter:card" content="summary">
+
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/chat.css">
+</head>
+<body>
+  <div class="app">
+
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <svg class="brand-logo" viewBox="0 0 64 64" width="42" height="42" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="brandBg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="var(--color3)"/>
+              <stop offset="100%" stop-color="var(--color5)"/>
+            </linearGradient>
+            <linearGradient id="brandChat" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="var(--color2)"/>
+              <stop offset="100%" stop-color="var(--color4)"/>
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="64" height="64" rx="17" fill="url(#brandBg)"/>
+          <rect x="9" y="11" width="46" height="40" rx="14" fill="url(#brandChat)"/>
+          <path d="M22 51 15 60 29 51Z" fill="url(#brandChat)"/>
+          <path d="M31 27 39 35 31 43" fill="none" stroke="var(--bg)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect class="caret" x="43" y="31.5" width="5" height="11" rx="2.5" fill="var(--bg)"/>
+        </svg>
+        <div class="brand-text">
+          <h1>Akashi</h1>
+          <p>asistente personal</p>
+        </div>
+        <button class="icon-btn sidebar-close" id="sidebarClose" title="Cerrar menú" aria-label="Cerrar menú">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <button class="new-chat" id="newChat">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Nueva conversación</span>
+      </button>
+
+      <nav class="conversations" id="conversationList" aria-label="Conversaciones">
+        <p class="nav-label">Conversaciones</p>
+        <div class="search-row">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="search" id="convSearch" placeholder="Buscar…" autocomplete="off" aria-label="Buscar conversaciones">
+        </div>
+        <div class="conv empty" id="convEmpty">Aún no hay conversaciones</div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="memory-row">
+          <label class="switch">
+            <input type="checkbox" id="memoryToggle" checked>
+            <span class="track"></span>
+          </label>
+          <span class="memory-label">Memoria</span>
+          <span class="pill on">ON</span>
+        </div>
+        <p class="version">Akashi AI · v0.1 · local</p>
+      </div>
+    </aside>
+
+    <div class="backdrop" id="backdrop"></div>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn menu-btn" id="menuBtn" title="Menú" aria-label="Abrir menú">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+
+          <div class="provider-select">
+            <label for="providerSelect">Provider</label>
+            <div class="dropdown" id="providerDropdown"></div>
+          </div>
+
+          <div class="model-select">
+            <label for="modelSelect">Modelo</label>
+            <div class="dropdown" id="modelDropdown"></div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="status-pills" id="statusPills" role="status" aria-label="Estado del sistema"></div>
+
+          <button class="icon-btn" id="summarizeBtn" title="Resumir conversación" aria-label="Resumir conversación" hidden>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.5" fill="currentColor" stroke="none"/><circle cx="3.5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="3.5" cy="18" r="1.5" fill="currentColor" stroke="none"/></svg>
+          </button>
+
+          <button class="icon-btn" id="settingsBtn" title="Configuración" aria-label="Configuración">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <section class="chat" id="chat" aria-live="polite">
+        <div class="chat-inner" id="chatInner"></div>
+      </section>
+
+      <button class="jump-btn" id="jumpBtn" title="Ir al último mensaje" aria-label="Ir al último mensaje" hidden>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+      </button>
+
+      <footer class="composer-wrap">
+        <div class="attach-list" id="attachList" aria-live="polite"></div>
+        <div class="composer" id="composer">
+          <button class="icon-btn" id="attachBtn" title="Adjuntar archivo" aria-label="Adjuntar archivo">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+          </button>
+
+          <input type="file" id="fileInput" multiple hidden
+            accept=".txt,.md,.json,.csv,.jpg,.jpeg,.png,.webp,.gif,image/*">
+
+          <textarea id="messageInput" rows="1" placeholder="Escribe un mensaje a Akashi…" aria-label="Mensaje"></textarea>
+
+          <button class="icon-btn" id="micBtn" title="Voz (próximamente)" aria-label="Voz (próximamente)" disabled>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg>
+          </button>
+
+          <button class="send-btn" id="sendBtn" title="Enviar" aria-label="Enviar mensaje">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4Z"/></svg>
+          </button>
+        </div>
+        <p class="composer-hint" id="composerHint">Akashi puede cometer errores: revisa la información importante.</p>
+      </footer>
+    </main>
+  </div>
+
+  <div class="backdrop" id="drawerBackdrop"></div>
+
+  <aside class="drawer" id="settingsDrawer" role="dialog" aria-modal="true" aria-label="Configuración">
+    <div class="drawer-header">
+      <h2>Configuración</h2>
+      <button class="icon-btn" id="settingsClose" title="Cerrar" aria-label="Cerrar configuración">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <section class="set-section">
+        <h3>Apariencia</h3>
+        <div class="theme-switch big" role="group" aria-label="Modo de color">
+          <button data-theme-option="light" class="active" title="Modo claro" aria-label="Modo claro"><span class="swatch light"></span><span>Claro</span></button>
+          <button data-theme-option="dark" title="Modo oscuro" aria-label="Modo oscuro"><span class="swatch dark"></span><span>Oscuro</span></button>
+          <button data-theme-option="cielo" title="Modo cielo" aria-label="Modo cielo"><span class="swatch cielo"></span><span>Cielo</span></button>
+        </div>
+      </section>
+
+      <section class="set-section">
+        <h3>Uso de proveedores</h3>
+        <p class="muted">Tokens consumidos en esta sesión y cuota restante de cada provider.</p>
+        <div id="usageContent"><p class="muted">Cargando…</p></div>
+        <button class="btn" id="refreshUsage">Actualizar</button>
+      </section>
+
+      <section class="set-section">
+        <h3>Memoria</h3>
+        <p class="muted">Hechos que Akashi recuerda de ti. Escribe «Recuerda que …» en el chat para añadir uno. La memoria se guarda en el backend durante la sesión y se borra al reiniciarlo.</p>
+        <div id="memoryContent"><p class="muted">Cargando…</p></div>
+        <button class="btn danger" id="clearMemory">Borrar toda la memoria</button>
+      </section>
+
+      <section class="set-section">
+        <h3>Términos y condiciones</h3>
+        <div class="terms">
+          <p>Akashi AI es un asistente conversacional de código abierto. El proyecto NO crea ni entrena los modelos de inteligencia artificial con los que responde.</p>
+          <p>Las respuestas se generan mediante <strong>proveedores de terceros</strong> (por ejemplo Groq, OpenRouter u Ollama) y sus modelos (Llama, Qwen, DeepSeek, etc.), seleccionados únicamente en su modalidad gratuita.</p>
+          <p>Al usar el chat, tus mensajes se envían a dichos proveedores para generar las respuestas. No compartas información confidencial o sensible.</p>
+          <p>Las cuotas gratuitas pueden cambiar, agotarse o desaparecer en cualquier momento. Este proyecto no garantiza disponibilidad ni límites permanentes.</p>
+          <p>Las respuestas pueden contener errores. Verifica siempre la información importante.</p>
+          <p>La memoria y el historial se almacenan de forma local en el backend durante la sesión y pueden borrarse desde este panel.</p>
+          <p>Al continuar usando Akashi AI aceptas estos términos.</p>
+        </div>
+      </section>
+
+      <section class="set-section">
+        <h3>Información</h3>
+        <p class="muted">Akashi AI · v0.1 · multi-provider · 100% modo gratuito</p>
+      </section>
+    </div>
+  </aside>
+
+  <script src="js/theme.js"></script>
+  <script src="js/chat.js"></script>
+</body>
+</html>
